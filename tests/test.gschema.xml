@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Only the keys the pages use, so the tests do not depend on what is installed. -->
 <schemalist>
-  <schema id="io.elementary.desktop.bluetooth" path="/io/elementary/desktop/bluetooth/">
+  <schema id="org.orbylis.desktop.bluetooth" path="/org/orbylis/desktop/bluetooth/">
     <key name="enabled" type="b"><default>false</default></key>
     <key name="sharing" type="b"><default>false</default></key>
     <key name="confirm-accept-files" type="b"><default>true</default></key>

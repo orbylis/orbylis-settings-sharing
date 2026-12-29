@@ -1,9 +1,9 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
-// Oculus Desktop: sharing this session over RDP (gnome-remote-desktop, screen-sharing mode). Gala locks the session
+// Orbylis Desktop: sharing this session over RDP (gnome-remote-desktop, screen-sharing mode). Gala locks the session
 // while a client is connected, so a client needs the name and password set here and then the account password.
 public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
     private const string SCHEMA = "org.gnome.desktop.remote-desktop.rdp";
@@ -35,7 +35,7 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
     construct {
         title = _("Remote Desktop");
         // Our icon is only in this plug's resources, which Settings does not search by itself
-        Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).add_resource_path ("/io/elementary/settings/icons");
+        Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).add_resource_path ("/org/orbylis/settings/icons");
         icon = new ThemedIcon ("preferences-system-sharing-remote-desktop");
         show_end_title_buttons = true;
 

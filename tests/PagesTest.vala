@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 /* The Bluetooth and Remote Desktop pages, the Secure Boot notice and the plug itself. Settings are kept in memory,
@@ -163,7 +163,7 @@ private bool is_up = false;
 
 private void page_up (void* fixture) {
     foreach (unowned var id in new string[] {
-        "io.elementary.desktop.bluetooth", "org.gnome.desktop.remote-desktop.rdp", "org.gnome.desktop.lockdown",
+        "org.orbylis.desktop.bluetooth", "org.gnome.desktop.remote-desktop.rdp", "org.gnome.desktop.lockdown",
         "org.gnome.settings-daemon.plugins.power"
     }) {
         var settings = new Settings (id);
@@ -220,7 +220,7 @@ private void page_down (void* fixture) {
 }
 
 private void test_bluetooth () {
-    var settings = new Settings ("io.elementary.desktop.bluetooth");
+    var settings = new Settings ("org.orbylis.desktop.bluetooth");
     var page = new Sharing.Widgets.BluetoothPage ();
     assert_cmpstr (page.status, CompareOperator.EQ, "Not Available");
     assert_cmpint (page.status_type, CompareOperator.EQ, Switchboard.SettingsPage.StatusType.ERROR);
@@ -330,7 +330,7 @@ private void test_failures () {
     wait_for (() => status.sensitive);
 
     systemd.fail = true;
-    Test.expect_message ("com.oculusdesktop.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Unable to start Remote Desktop*");
+    Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Unable to start Remote Desktop*");
     status.active = true;
     wait_for (() => label_with (page, "systemd said no") != null && status.sensitive);
     Test.assert_expected_messages ();
@@ -343,7 +343,7 @@ private void test_failures () {
     write_script ("openssl", "exit 1\n");
     settings.set_string ("tls-cert", "");
     systemd.forget ();
-    Test.expect_message ("com.oculusdesktop.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Unable to start Remote Desktop*");
+    Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Unable to start Remote Desktop*");
     status.active = true;
     wait_for (() => !status.active && status.sensitive);
     Test.assert_expected_messages ();
@@ -415,14 +415,14 @@ private void test_secure_boot_notice () {
 
     approve.clicked ();
     wait_for (() => !approve.visible && approve.sensitive);
-    assert_cmpstr (contents_of (enrolled), CompareOperator.EQ, "/usr/libexec/oculus-nvidia-mok enroll\n");
+    assert_cmpstr (contents_of (enrolled), CompareOperator.EQ, "/usr/libexec/orbylis-nvidia-mok enroll\n");
     assert_true (content.visible);
     assert_nonnull (label_with (notice, "Enroll MOK"));
 }
 
 private void test_plug () {
     var plug = new Sharing.Plug ();
-    assert_cmpstr (plug.code_name, CompareOperator.EQ, "com.oculusdesktop.settings.sharing");
+    assert_cmpstr (plug.code_name, CompareOperator.EQ, "org.orbylis.settings.sharing");
     assert_true (plug.supported_settings.has_key ("network/share"));
 
     Gee.TreeMap<string, string>? results = null;
@@ -432,7 +432,7 @@ private void test_plug () {
     assert_true (results.has_key ("Sharing → Remote Desktop"));
 
     /* There is no sharing daemon here */
-    Test.expect_message ("com.oculusdesktop.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Getting media server status failed*");
+    Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Getting media server status failed*");
     var widget = plug.get_widget ();
     Test.assert_expected_messages ();
     assert_true (plug.get_widget () == widget);
@@ -443,7 +443,7 @@ private void test_plug () {
     assert_cmpint (find_all<Sharing.Widgets.BluetoothPage> (widget).length, CompareOperator.EQ, 1);
     assert_cmpint (find_all<Sharing.Widgets.RemoteDesktopPage> (widget).length, CompareOperator.EQ, 1);
     var notice = find_all<Sharing.Widgets.VirtualCameraNotice> (widget)[0];
-    assert_cmpstr (notice.status_path, CompareOperator.EQ, "/run/oculus/mok-status.json");
+    assert_cmpstr (notice.status_path, CompareOperator.EQ, "/run/orbylis/mok-status.json");
     assert_cmpstr (notice.camera_tool, CompareOperator.EQ, "/usr/bin/v4l2loopback-ctl");
 }
 

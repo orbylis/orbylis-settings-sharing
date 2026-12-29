@@ -136,7 +136,7 @@ public class Sharing.Backend.RygelConfigFile : Object {
         config_file.set_string ("general", "picture-upload-folder", "@PICTURES@");
         config_file.set_string ("general", "media-engine", "librygel-media-engine-gst.so");
         config_file.set_string ("general", "interface", "");
-        // Oculus Desktop: a fixed port (8200/tcp, the firewalld "minidlna" service) instead of a random one,
+        // Orbylis Desktop: a fixed port (8200/tcp, the firewalld "minidlna" service) instead of a random one,
         // so a firewall rule can match it. Removal condition: rygel gains a way to advertise a port range.
         config_file.set_integer ("general", "port", 8200);
         config_file.set_string ("general", "log-level", "*:4");

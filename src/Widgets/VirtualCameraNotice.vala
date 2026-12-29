@@ -1,15 +1,15 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
 /* Shown while Secure Boot keeps the virtual camera driver (v4l2loopback) from loading. Its signing key is approved
- * once, the same way as for the other bundled drivers: os-image's oculus-nvidia-mok queues it and reports the state. */
+ * once, the same way as for the other bundled drivers: os-image's orbylis-nvidia-mok queues it and reports the state. */
 public class Sharing.Widgets.VirtualCameraNotice : Gtk.Box {
-    private const string STATUS_PATH = "/run/oculus/mok-status.json";
-    private const string HELPER = "/usr/libexec/oculus-nvidia-mok";
+    private const string STATUS_PATH = "/run/orbylis/mok-status.json";
+    private const string HELPER = "/usr/libexec/orbylis-nvidia-mok";
     private const string CAMERA_TOOL = "/usr/bin/v4l2loopback-ctl";
-    // Fixed and public on purpose; keep in sync with os-image's oculus-nvidia-mok
+    // Fixed and public on purpose; keep in sync with os-image's orbylis-nvidia-mok
     private const string MOK_PASSWORD = "universalblue";
 
     private Gtk.Box content;

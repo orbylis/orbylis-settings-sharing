@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 /* Media streaming: rygel.conf in a temporary folder, the page driven as a person would, and a fake
@@ -169,11 +169,11 @@ private void test_broken_config_is_not_overwritten () {
         error (e.message);
     }
 
-    Test.expect_message ("com.oculusdesktop.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Loading configuration file*failed*");
+    Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Loading configuration file*failed*");
     var config = new Sharing.Backend.RygelConfigFile ();
     config.set_media_type_enabled ("music", true);
     assert_false (config.get_media_type_enabled ("music"));
-    Test.expect_message ("com.oculusdesktop.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*wasn't valid*");
+    Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*wasn't valid*");
     assert_false (config.save ());
     Test.assert_expected_messages ();
 

@@ -1,26 +1,26 @@
-* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-6
+* Sat Dec 26 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 27.0-6
 - test: fixtures for the sharing and media pages
 
-* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-5
+* Fri Dec 25 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 27.0-5
 - test: give each test program a GTestDBus bus of its own
 - test: use GLib's test assertions
 - test: cover the other sharing pages and the plug
 
-* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-4
+* Fri Dec 25 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 27.0-4
 - ci: release from a green main
 - test: cover media streaming settings; run tests in CI
 - chore: merge upstream elementary/settings-sharing (3e385ba0)
 - Translated using Weblate (Armenian)
 - Translated using Weblate (Armenian)
 
-* Sun Dec 13 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-2
+* Sun Dec 13 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 27.0-2
 - Add a Remote Desktop page
 
-* Sat Dec 05 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-1
-- Oculus Desktop 27.0: version and tag 27.0-1 (upstream base 8.0.3); app IDs are com.oculusdesktop.*
+* Sat Dec 05 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 27.0-1
+- Orbylis Desktop 27.0: version and tag 27.0-1 (upstream base 8.0.3); app IDs are org.orbylis.*
 
-* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.0.3-2
-- Drop the DLNA firewall helper and its polkit/firewalld requirements (27.0-1): Oculus uses the FedoraWorkstation firewall zone
-* Thu Dec 03 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.0.3-1
+* Fri Dec 04 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 8.0.3-2
+- Drop the DLNA firewall helper and its polkit/firewalld requirements (27.0-1): Orbylis uses the FedoraWorkstation firewall zone
+* Thu Dec 03 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 8.0.3-1
 - Initial package from tag 8.0.3
 

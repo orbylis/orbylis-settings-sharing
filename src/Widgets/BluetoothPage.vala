@@ -32,7 +32,7 @@ public class Sharing.Widgets.BluetoothPage : Switchboard.SettingsPage {
 
         var settings_button = add_button (_("Bluetooth Settings…"));
 
-        daemon_settings = new GLib.Settings ("io.elementary.desktop.bluetooth");
+        daemon_settings = new GLib.Settings ("org.orbylis.desktop.bluetooth");
         daemon_settings.bind ("sharing", status_switch, "active", NO_SENSITIVITY);
         daemon_settings.bind ("confirm-accept-files", accept_switch, "active", DEFAULT);
 

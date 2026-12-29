@@ -1,5 +1,5 @@
 project(
-    'com.oculusdesktop.settings.sharing',
+    'org.orbylis.settings.sharing',
     'vala', 'c',
     version: '27.0'
 )

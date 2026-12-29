@@ -14,7 +14,7 @@ public class Sharing.Plug : Switchboard.Plug {
         var settings = new Gee.TreeMap<string, string?> (null, null);
         settings.set ("network/share", null);
         Object (category : Category.NETWORK,
-                code_name: "com.oculusdesktop.settings.sharing",
+                code_name: "org.orbylis.settings.sharing",
                 display_name: _("Sharing"),
                 description: _("Configure file and media sharing"),
                 icon: "preferences-system-sharing",
@@ -80,9 +80,9 @@ public class Sharing.Plug : Switchboard.Plug {
                 shrink_start_child = false
             };
 
-            var sss = SettingsSchemaSource.get_default ().lookup ("io.elementary.settings", true);
+            var sss = SettingsSchemaSource.get_default ().lookup ("org.orbylis.settings", true);
             if (sss != null && sss.has_key ("sidebar-position")) {
-                var settings = new Settings ("io.elementary.settings");
+                var settings = new Settings ("org.orbylis.settings");
                 settings.bind ("sidebar-position", main_container, "position", DEFAULT);
             }
 
