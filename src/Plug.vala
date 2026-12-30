@@ -31,7 +31,7 @@ public class Sharing.Plug : Switchboard.Plug {
                 vexpand = true,
                 hexpand = true
             };
-            network_alert_view.remove_css_class (Granite.STYLE_CLASS_VIEW);
+            network_alert_view.remove_css_class ("view");
 
             var link_button = new Gtk.LinkButton.with_label ("settings://network", _("Network settings…"));
             link_button.halign = Gtk.Align.END;

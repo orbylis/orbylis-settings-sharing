@@ -9,7 +9,7 @@ plug_files = files(
     'Backend/SharingDBusInterface.vala'
 )
 
-switchboard_dep = dependency('switchboard-3')
+switchboard_dep = dependency('orbylissettings')
 switchboard_plugsdir = switchboard_dep.get_pkgconfig_variable('plugsdir', define_variable: ['libdir', libdir])
 
 shared_module(
@@ -21,7 +21,7 @@ shared_module(
         dependency('glib-2.0'),
         dependency('gio-2.0'),
         dependency('gobject-2.0'),
-        dependency('granite-7'),
+        dependency('granite-9'),
         dependency('gtk4', version: '>=4.10'),
         dependency('libadwaita-1', version: '>=1.4'),
         dependency('libsecret-1'),
