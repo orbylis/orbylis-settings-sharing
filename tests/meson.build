@@ -43,6 +43,7 @@ pages_test = executable(
     src / 'Widgets' / 'DLNAPage.vala',
     src / 'Widgets' / 'BluetoothPage.vala',
     src / 'Widgets' / 'RemoteDesktopPage.vala',
+    src / 'Widgets' / 'RemoteControlPage.vala',
     src / 'Widgets' / 'VirtualCameraNotice.vala',
     config_file,
     dependencies: [

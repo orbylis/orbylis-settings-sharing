@@ -15,6 +15,8 @@ public class FakeSystemd : Object {
     private string[] log = {};
     [DBus (visible = false)]
     public bool fail = false;
+    [DBus (visible = false)]
+    public string unit_state = "disabled";
 
     [DBus (visible = false)]
     public string[] calls () {
@@ -35,10 +37,16 @@ public class FakeSystemd : Object {
 
     public void enable_unit_files (string[] files, bool runtime, bool force) throws Error {
         record ("enable " + string.joinv (",", files));
+        unit_state = "enabled";
     }
 
     public void disable_unit_files (string[] files, bool runtime) throws Error {
         record ("disable " + string.joinv (",", files));
+        unit_state = "disabled";
+    }
+
+    public string get_unit_file_state (string file) throws Error {
+        return unit_state;
     }
 
     public void reload () throws Error {
@@ -189,6 +197,7 @@ done
 """);
 
     systemd.fail = false;
+    systemd.unit_state = "disabled";
     systemd.forget ();
     user.password_mode = 0;
     is_up = true;
@@ -386,6 +395,32 @@ private void test_when_shown () {
     window.destroy ();
 }
 
+private void test_remote_control () {
+    var page = new Sharing.Widgets.RemoteControlPage ();
+    var status = find_all<Gtk.Switch> (page)[0];
+    wait_for (() => status.sensitive && page.status == "Disabled");
+    assert_false (status.active);
+    assert_nonnull (label_with (page, "screens here are turned off"));
+
+    status.active = true;
+    wait_for (() => systemd.calls ().length == 3 && page.status == "Enabled" && status.sensitive);
+    assert_cmpstr (systemd.calls ()[0], CompareOperator.EQ, "enable orbylis-porthole-hostd.service");
+    assert_cmpstr (systemd.calls ()[2], CompareOperator.EQ, "restart orbylis-porthole-hostd.service");
+
+    systemd.forget ();
+    status.active = false;
+    wait_for (() => systemd.calls ().length == 3 && page.status == "Disabled" && status.sensitive);
+    assert_cmpstr (systemd.calls ()[0], CompareOperator.EQ, "stop orbylis-porthole-hostd.service");
+    assert_cmpstr (systemd.calls ()[1], CompareOperator.EQ, "disable orbylis-porthole-hostd.service");
+
+    systemd.fail = true;
+    Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Unable to start Remote Control*");
+    status.active = true;
+    wait_for (() => label_with (page, "systemd said no") != null && status.sensitive);
+    Test.assert_expected_messages ();
+    assert_false (status.active);
+}
+
 private void test_secure_boot_notice () {
     var status_path = Path.build_filename (dir, "mok-status.json");
     var tool = Path.build_filename (dir, "bin", "v4l2loopback-ctl");
@@ -515,6 +550,7 @@ int main (string[] args) {
     remote.add (new TestCase ("on-off", saved_up, (fixture) => test_turning_on_and_off (), page_down));
     remote.add (new TestCase ("failures", saved_up, (fixture) => test_failures (), page_down));
     remote.add (new TestCase ("shown", page_up, (fixture) => test_when_shown (), page_down));
+    remote.add (new TestCase ("control", page_up, (fixture) => test_remote_control (), page_down));
     TestSuite.get_root ().add_suite ((owned) remote);
     var result = Test.run ();
 
