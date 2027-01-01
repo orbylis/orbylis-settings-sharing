@@ -21,7 +21,9 @@ public class Sharing.Widgets.RemoteControlPage : Switchboard.SettingsPage {
 
     construct {
         title = _("Remote Control");
-        icon = new ThemedIcon ("preferences-desktop-remote-desktop");
+        // Our icon is only in this plug's resources, which Settings does not search by itself
+        Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).add_resource_path ("/org/orbylis/settings/icons");
+        icon = new ThemedIcon ("preferences-system-sharing-remote-desktop");
         show_end_title_buttons = true;
 
         var how = new Gtk.Label (
