@@ -3,16 +3,19 @@
  * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
-// Orbylis Desktop: Remote Control, the other end of the Porthole app (orbylis-porthole-host). A system service that
-// runs only while this is on, listening on the computer's Tailscale address and nowhere else.
+// Orbylis Desktop: Remote Control, every way of using this computer from another one. The switch is the Porthole app's
+// other end (orbylis-porthole-host), a system service that runs only while this is on, listening on the computer's
+// Tailscale address and nowhere else. Other remote desktop apps have a section of their own.
 public class Sharing.Widgets.RemoteControlPage : Switchboard.SettingsPage {
     private const string UNIT = "orbylis-porthole-hostd.service";
 
     private bool updating = false;
+    private bool host_enabled = false;
     private Gtk.Label problem_label;
+    private RemoteDesktopSection? remote_desktop = null;
 
     public static bool is_available () {
-        return FileUtils.test ("/usr/lib/systemd/system/" + UNIT, EXISTS);
+        return FileUtils.test ("/usr/lib/systemd/system/" + UNIT, EXISTS) || RemoteDesktopSection.is_available ();
     }
 
     public RemoteControlPage () {
@@ -57,6 +60,26 @@ public class Sharing.Widgets.RemoteControlPage : Switchboard.SettingsPage {
         box.append (how);
         box.append (meanwhile);
         box.append (paired);
+        var awake_check = new Gtk.CheckButton.with_label (_("Stay awake while plugged in, so this computer can be reached"));
+        var power_schema = SettingsSchemaSource.get_default ().lookup ("org.gnome.settings-daemon.plugins.power", true);
+        if (power_schema != null) {
+            var power_settings = new GLib.Settings ("org.gnome.settings-daemon.plugins.power");
+            awake_check.active = power_settings.get_string ("sleep-inactive-ac-type") == "nothing";
+            awake_check.toggled.connect (() => {
+                power_settings.set_string ("sleep-inactive-ac-type", awake_check.active ? "nothing" : "suspend");
+            });
+        } else {
+            awake_check.visible = false;
+        }
+        box.append (awake_check);
+
+        if (RemoteDesktopSection.is_available ()) {
+            remote_desktop = new RemoteDesktopSection ();
+            remote_desktop.notify["enabled"].connect (show_state);
+            box.append (new Gtk.Separator (HORIZONTAL));
+            box.append (remote_desktop);
+        }
+
         child = box;
 
         status_switch.notify["active"].connect (() => {
@@ -86,12 +109,23 @@ public class Sharing.Widgets.RemoteControlPage : Switchboard.SettingsPage {
             debug ("%s", e.message);
         }
 
-        updating = true;
-        status_switch.active = enabled;
-        updating = false;
+        host_enabled = enabled;
+        show_state ();
         status_switch.sensitive = true;
+    }
 
-        if (enabled) {
+    /* On while anything at all can get in */
+    private void show_state () {
+        var on = host_enabled || (remote_desktop != null && remote_desktop.enabled);
+
+        updating = true;
+        status_switch.active = on;
+        updating = false;
+        if (remote_desktop != null) {
+            remote_desktop.allowed = on;
+        }
+
+        if (on) {
             description = _("This computer can be seen and controlled from your other computers.");
             status = _("Enabled");
             status_type = SUCCESS;
@@ -117,6 +151,10 @@ public class Sharing.Widgets.RemoteControlPage : Switchboard.SettingsPage {
                 yield systemd_call ("StopUnit", new Variant ("(ss)", UNIT, "replace"));
                 yield systemd_call ("DisableUnitFiles", new Variant ("(^asb)", units, false));
                 yield systemd_call ("Reload", null);
+                // After the above, so that refusing to authenticate leaves everything as it was
+                if (remote_desktop != null) {
+                    yield remote_desktop.turn_off ();
+                }
             }
         } catch (Error e) {
             warning ("Unable to %s Remote Control: %s", enable ? "start" : "stop", e.message);

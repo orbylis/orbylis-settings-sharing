@@ -67,9 +67,6 @@ public class Sharing.Plug : Switchboard.Plug {
             if (Widgets.RemoteControlPage.is_available ()) {
                 settings_view.add_child (new Widgets.RemoteControlPage ());
             }
-            if (Widgets.RemoteDesktopPage.is_available ()) {
-                settings_view.add_child (new Widgets.RemoteDesktopPage ());
-            }
 
             var sidebar = new Switchboard.SettingsSidebar (settings_view) {
                 show_title_buttons = true
@@ -123,9 +120,6 @@ public class Sharing.Plug : Switchboard.Plug {
         search_results.set ("%s → %s".printf (display_name, _("Bluetooth")), "");
         if (Widgets.RemoteControlPage.is_available ()) {
             search_results.set ("%s → %s".printf (display_name, _("Remote Control")), "");
-        }
-        if (Widgets.RemoteDesktopPage.is_available ()) {
-            search_results.set ("%s → %s".printf (display_name, _("Remote Desktop")), "");
         }
         return search_results;
     }

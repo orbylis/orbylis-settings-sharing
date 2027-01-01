@@ -1,7 +1,7 @@
 src/Plug.vala
 src/Widgets/DLNAPage.vala
 src/Widgets/BluetoothPage.vala
-src/Widgets/RemoteDesktopPage.vala
+src/Widgets/RemoteDesktopSection.vala
 src/Widgets/RemoteControlPage.vala
 src/Widgets/VirtualCameraNotice.vala
 src/Backend/RygelStartupManager.vala
