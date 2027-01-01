@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
-/* The Bluetooth and Remote Desktop pages, the Secure Boot notice and the plug itself. Settings are kept in memory,
+/* The Bluetooth and Remote Control pages, the Secure Boot notice and the plug itself. Settings are kept in memory,
  * the password in a temporary keyring file, openssl and pkexec are scripts, and systemd and AccountsService are
  * fakes on a private bus that stands in for the system bus too. */
 
@@ -254,19 +254,25 @@ private void test_bluetooth () {
     wait_for (() => page.status == "Not Available");
 }
 
+/* The section as the Remote Control page shows it while its switch is on */
+private Sharing.Widgets.RemoteDesktopSection section () {
+    var section = new Sharing.Widgets.RemoteDesktopSection ();
+    section.allowed = true;
+    return section;
+}
+
 private void test_credentials () {
-    var page = new Sharing.Widgets.RemoteDesktopPage ();
+    var page = section ();
     var status = find_all<Gtk.Switch> (page)[0];
     var username = find_all<Gtk.Entry> (page)[0];
     var password = find_all<Gtk.PasswordEntry> (page)[0];
     var save = button_with (page, "Save");
 
     /* Nothing saved: it cannot be turned on yet */
-    wait_for (() => page.status == "Disabled");
     assert_false (status.sensitive);
     assert_false (save.sensitive);
-    assert_true (page.description.has_prefix ("Choose a user name and password"));
-    assert_nonnull (label_with (page, "Made when Remote Desktop is first turned on."));
+    assert_nonnull (label_with (page, "Save a user name and password below"));
+    assert_nonnull (label_with (page, "Made when this is first turned on."));
 
     username.text = "  ";
     password.text = "test-only";
@@ -280,7 +286,7 @@ private void test_credentials () {
     assert_false (save.sensitive);
     assert_true (status.sensitive);
 
-    var again = new Sharing.Widgets.RemoteDesktopPage ();
+    var again = section ();
     wait_for (() => label_with (again, "A password is saved.") != null);
     assert_cmpstr (find_all<Gtk.Entry> (again)[0].text, CompareOperator.EQ, "tester");
     assert_true (find_all<Gtk.Switch> (again)[0].sensitive);
@@ -288,13 +294,13 @@ private void test_credentials () {
 
 private void test_turning_on_and_off () {
     var settings = new Settings ("org.gnome.desktop.remote-desktop.rdp");
-    var page = new Sharing.Widgets.RemoteDesktopPage ();
+    var page = section ();
     var status = find_all<Gtk.Switch> (page)[0];
     wait_for (() => status.sensitive);
 
     systemd.forget ();
     status.active = true;
-    wait_for (() => systemd.calls ().length == 3 && page.status == "Enabled" && status.sensitive);
+    wait_for (() => systemd.calls ().length == 3 && page.enabled && status.sensitive);
     assert_cmpstr (systemd.calls ()[0], CompareOperator.EQ, "enable gnome-remote-desktop.service");
     assert_cmpstr (systemd.calls ()[1], CompareOperator.EQ, "reload");
     assert_cmpstr (systemd.calls ()[2], CompareOperator.EQ, "restart gnome-remote-desktop.service");
@@ -321,7 +327,7 @@ private void test_turning_on_and_off () {
     assert_cmpstr (systemd.calls ()[1], CompareOperator.EQ, "disable gnome-remote-desktop.service");
     assert_cmpstr (systemd.calls ()[2], CompareOperator.EQ, "reload");
     assert_false (settings.get_boolean ("enable"));
-    assert_cmpstr (page.status, CompareOperator.EQ, "Disabled");
+    assert_false (page.enabled);
 
     /* The certificate is kept, so that clients go on recognizing this computer */
     write_script ("openssl", "exit 1\n");
@@ -334,7 +340,7 @@ private void test_turning_on_and_off () {
 
 private void test_failures () {
     var settings = new Settings ("org.gnome.desktop.remote-desktop.rdp");
-    var page = new Sharing.Widgets.RemoteDesktopPage ();
+    var page = section ();
     var status = find_all<Gtk.Switch> (page)[0];
     wait_for (() => status.sensitive);
 
@@ -345,7 +351,7 @@ private void test_failures () {
     Test.assert_expected_messages ();
     assert_false (settings.get_boolean ("enable"));
     assert_false (status.active);
-    assert_cmpstr (page.status, CompareOperator.EQ, "Disabled");
+    assert_false (page.enabled);
     systemd.fail = false;
 
     /* No certificate and openssl fails: the server is not started */
@@ -365,7 +371,7 @@ private void test_when_shown () {
     var lockdown = new Settings ("org.gnome.desktop.lockdown");
     var power = new Settings ("org.gnome.settings-daemon.plugins.power");
 
-    var page = new Sharing.Widgets.RemoteDesktopPage ();
+    var page = section ();
     var window = new Gtk.Window () { child = page };
     window.present ();
     var host = Environment.get_host_name ().split (".")[0];
@@ -377,7 +383,7 @@ private void test_when_shown () {
     lockdown.set_boolean ("disable-lock-screen", true);
     user.password_mode = 2;
     settings.set_value ("port", new Variant.uint16 (3390));
-    page = new Sharing.Widgets.RemoteDesktopPage ();
+    page = section ();
     window = new Gtk.Window () { child = page };
     window.present ();
     wait_for (() => label_with (page, "Your account has no password") != null);
@@ -386,32 +392,54 @@ private void test_when_shown () {
     assert_true (warning_label.visible);
     assert_nonnull (label_with (page, ", port 3390"));
 
+    window.destroy ();
+}
+
+private void test_remote_control () {
+    var power = new Settings ("org.gnome.settings-daemon.plugins.power");
+    var settings = new Settings ("org.gnome.desktop.remote-desktop.rdp");
+    var page = new Sharing.Widgets.RemoteControlPage ();
+    /* The page's own switch, then the one for other remote desktop apps */
+    var status = find_all<Gtk.Switch> (page)[0];
+    var other = find_all<Gtk.Switch> (page)[1];
+    wait_for (() => status.sensitive && page.status == "Disabled");
+    assert_false (status.active);
+    assert_false (other.sensitive);
+    assert_nonnull (label_with (page, "Turn on Remote Control to use this."));
+    assert_nonnull (label_with (page, "screens here are turned off"));
+
     var awake = find_all<Gtk.CheckButton> (page)[0];
     assert_false (awake.active);
     awake.active = true;
     assert_cmpstr (power.get_string ("sleep-inactive-ac-type"), CompareOperator.EQ, "nothing");
     awake.active = false;
     assert_cmpstr (power.get_string ("sleep-inactive-ac-type"), CompareOperator.EQ, "suspend");
-    window.destroy ();
-}
-
-private void test_remote_control () {
-    var page = new Sharing.Widgets.RemoteControlPage ();
-    var status = find_all<Gtk.Switch> (page)[0];
-    wait_for (() => status.sensitive && page.status == "Disabled");
-    assert_false (status.active);
-    assert_nonnull (label_with (page, "screens here are turned off"));
 
     status.active = true;
     wait_for (() => systemd.calls ().length == 3 && page.status == "Enabled" && status.sensitive);
     assert_cmpstr (systemd.calls ()[0], CompareOperator.EQ, "enable orbylis-porthole-hostd.service");
     assert_cmpstr (systemd.calls ()[2], CompareOperator.EQ, "restart orbylis-porthole-hostd.service");
 
+    /* With a password saved, other apps can be let in, and turning the page off turns them away too */
+    wait_for (() => other.sensitive);
+    systemd.forget ();
+    other.active = true;
+    wait_for (() => systemd.calls ().length == 3 && settings.get_boolean ("enable") && other.sensitive);
+
     systemd.forget ();
     status.active = false;
-    wait_for (() => systemd.calls ().length == 3 && page.status == "Disabled" && status.sensitive);
+    wait_for (() => systemd.calls ().length == 6 && page.status == "Disabled" && status.sensitive);
     assert_cmpstr (systemd.calls ()[0], CompareOperator.EQ, "stop orbylis-porthole-hostd.service");
     assert_cmpstr (systemd.calls ()[1], CompareOperator.EQ, "disable orbylis-porthole-hostd.service");
+    assert_cmpstr (systemd.calls ()[3], CompareOperator.EQ, "stop gnome-remote-desktop.service");
+    assert_false (settings.get_boolean ("enable"));
+    assert_false (other.active);
+
+    /* Already let in by other apps only, from before there was one page */
+    settings.set_boolean ("enable", true);
+    wait_for (() => page.status == "Enabled" && status.active);
+    settings.set_boolean ("enable", false);
+    wait_for (() => page.status == "Disabled");
 
     systemd.fail = true;
     Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Unable to start Remote Control*");
@@ -464,7 +492,7 @@ private void test_plug () {
     plug.search.begin ("", (obj, res) => results = plug.search.end (res));
     wait_for (() => results != null);
     assert_cmpint (results.size, CompareOperator.EQ, 4);
-    assert_true (results.has_key ("Sharing → Remote Desktop"));
+    assert_true (results.has_key ("Sharing → Bluetooth"));
 
     /* There is no sharing daemon here */
     Test.expect_message ("org.orbylis.settings.sharing", LogLevelFlags.LEVEL_WARNING, "*Getting media server status failed*");
@@ -476,7 +504,7 @@ private void test_plug () {
     assert_cmpstr (stacks[0].visible_child_name, CompareOperator.EQ, "main-container");
     assert_cmpint (find_all<Sharing.Widgets.DLNAPage> (widget).length, CompareOperator.EQ, 1);
     assert_cmpint (find_all<Sharing.Widgets.BluetoothPage> (widget).length, CompareOperator.EQ, 1);
-    assert_cmpint (find_all<Sharing.Widgets.RemoteDesktopPage> (widget).length, CompareOperator.EQ, 1);
+    assert_cmpint (find_all<Sharing.Widgets.RemoteDesktopSection> (widget).length, CompareOperator.EQ, 1);
     var notice = find_all<Sharing.Widgets.VirtualCameraNotice> (widget)[0];
     assert_cmpstr (notice.status_path, CompareOperator.EQ, "/run/orbylis/mok-status.json");
     assert_cmpstr (notice.camera_tool, CompareOperator.EQ, "/usr/bin/v4l2loopback-ctl");
@@ -550,7 +578,7 @@ int main (string[] args) {
     remote.add (new TestCase ("on-off", saved_up, (fixture) => test_turning_on_and_off (), page_down));
     remote.add (new TestCase ("failures", saved_up, (fixture) => test_failures (), page_down));
     remote.add (new TestCase ("shown", page_up, (fixture) => test_when_shown (), page_down));
-    remote.add (new TestCase ("control", page_up, (fixture) => test_remote_control (), page_down));
+    remote.add (new TestCase ("control", saved_up, (fixture) => test_remote_control (), page_down));
     TestSuite.get_root ().add_suite ((owned) remote);
     var result = Test.run ();
 

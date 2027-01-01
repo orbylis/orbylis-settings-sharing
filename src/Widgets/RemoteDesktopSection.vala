@@ -3,14 +3,14 @@
  * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
-// Orbylis Desktop: sharing this session over RDP (gnome-remote-desktop, screen-sharing mode). Gala locks the session
-// while a client is connected, so a client needs the name and password set here and then the account password.
-public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
+// Orbylis Desktop: the part of the Remote Control page for other remote desktop apps, which reach this session over
+// RDP (gnome-remote-desktop, screen-sharing mode). Gala locks the session while a client is connected, so a client
+// needs the name and password set here and then the account password.
+public class Sharing.Widgets.RemoteDesktopSection : Gtk.Box {
     private const string SCHEMA = "org.gnome.desktop.remote-desktop.rdp";
     private const string UNIT = "gnome-remote-desktop.service";
 
     private GLib.Settings rdp_settings;
-    private GLib.Settings power_settings;
     private Gtk.Entry username_entry;
     private Gtk.PasswordEntry password_entry;
     private Gtk.Button save_button;
@@ -20,25 +20,26 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
     private Gtk.Label warning_label;
     private bool has_credentials = false;
     private bool updating = false;
+    private Gtk.Switch enable_switch;
+    private Gtk.Label hint_label;
 
     private Secret.Schema secret_schema;
+
+    /* Whether remote desktop apps are let in */
+    public bool enabled { get; private set; }
+    /* Whether the page's own switch is on, without which this one cannot be turned on */
+    public bool allowed { get; set; }
 
     public static bool is_available () {
         var source = SettingsSchemaSource.get_default ();
         return source != null && source.lookup (SCHEMA, true) != null;
     }
 
-    public RemoteDesktopPage () {
-        Object (activatable: true);
+    public RemoteDesktopSection () {
+        Object (orientation: Gtk.Orientation.VERTICAL, spacing: 24);
     }
 
     construct {
-        title = _("Remote Desktop");
-        // Our icon is only in this plug's resources, which Settings does not search by itself
-        Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).add_resource_path ("/org/orbylis/settings/icons");
-        icon = new ThemedIcon ("preferences-system-sharing-remote-desktop");
-        show_end_title_buttons = true;
-
         rdp_settings = new GLib.Settings (SCHEMA);
         // The name the server looks its credentials up by
         secret_schema = new Secret.Schema (
@@ -88,8 +89,6 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
         };
         credentials_info.add_css_class (Granite.CssClass.DIM);
 
-        var awake_check = new Gtk.CheckButton.with_label (_("Stay awake while plugged in, so this computer can be reached"));
-
         fingerprint_label = new Gtk.Label (null) {
             selectable = true,
             wrap = true,
@@ -124,24 +123,30 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
         fingerprint_box.append (fingerprint_info);
         fingerprint_box.append (fingerprint_label);
 
-        var box = new Gtk.Box (VERTICAL, 24);
-        box.append (warning_label);
-        box.append (grid);
-        box.append (awake_check);
-        box.append (fingerprint_box);
+        enable_switch = new Gtk.Switch () {
+            valign = CENTER
+        };
+        var enable_label = new Granite.HeaderLabel (_("Other remote desktop (RDP) apps")) {
+            hexpand = true,
+            mnemonic_widget = enable_switch,
+            secondary_text = _("For computers without Porthole, such as Windows. They connect over your local network or Tailscale.")
+        };
+        var enable_box = new Gtk.Box (HORIZONTAL, 12);
+        enable_box.append (enable_label);
+        enable_box.append (enable_switch);
 
-        child = box;
+        // Why the switch cannot be turned on, when it cannot
+        hint_label = new Gtk.Label (null) {
+            wrap = true,
+            xalign = 0
+        };
+        hint_label.add_css_class (Granite.CssClass.DIM);
 
-        var power_schema = SettingsSchemaSource.get_default ().lookup ("org.gnome.settings-daemon.plugins.power", true);
-        if (power_schema != null) {
-            power_settings = new GLib.Settings ("org.gnome.settings-daemon.plugins.power");
-            awake_check.active = power_settings.get_string ("sleep-inactive-ac-type") == "nothing";
-            awake_check.toggled.connect (() => {
-                power_settings.set_string ("sleep-inactive-ac-type", awake_check.active ? "nothing" : "suspend");
-            });
-        } else {
-            awake_check.visible = false;
-        }
+        append (enable_box);
+        append (hint_label);
+        append (warning_label);
+        append (grid);
+        append (fingerprint_box);
 
         username_entry.changed.connect (update_save_button);
         password_entry.changed.connect (update_save_button);
@@ -152,11 +157,12 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
         });
         save_button.clicked.connect (() => save_credentials.begin ());
 
-        status_switch.notify["active"].connect (() => {
+        enable_switch.notify["active"].connect (() => {
             if (!updating) {
-                set_enabled.begin (status_switch.active);
+                apply_enabled.begin (enable_switch.active);
             }
         });
+        notify["allowed"].connect (update_state);
         rdp_settings.changed["enable"].connect (update_state);
         map.connect (() => {
             update_address ();
@@ -181,24 +187,24 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
     }
 
     private void update_state () {
-        var enabled = rdp_settings.get_boolean ("enable");
+        var on = rdp_settings.get_boolean ("enable");
 
         updating = true;
-        status_switch.active = enabled;
+        enable_switch.active = on;
         updating = false;
         // Turning it off has to work even if the saved password cannot be read
-        status_switch.sensitive = enabled || has_credentials;
+        enable_switch.sensitive = on || (allowed && has_credentials);
 
-        if (enabled) {
-            description = _("This computer can be used from another one on your local network or Tailscale. While someone is connected, the screen here is locked and turned off.");
-            status = _("Enabled");
-            status_type = SUCCESS;
-        } else {
-            description = has_credentials ?
-                _("Use this computer from another one with a remote desktop (RDP) app.") :
-                _("Choose a user name and password to use this computer from another one with a remote desktop (RDP) app.");
-            status = _("Disabled");
-            status_type = OFFLINE;
+        hint_label.visible = !enable_switch.sensitive;
+        hint_label.label = !allowed ? _("Turn on Remote Control to use this.") :
+            _("Save a user name and password below to turn this on.");
+        enabled = on;
+    }
+
+    /* Turning Remote Control off turns this off too */
+    public async void turn_off () {
+        if (rdp_settings.get_boolean ("enable")) {
+            yield apply_enabled (false);
         }
     }
 
@@ -244,8 +250,8 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
         update_state ();
     }
 
-    private async void set_enabled (bool enable) {
-        status_switch.sensitive = false;
+    private async void apply_enabled (bool enable) {
+        enable_switch.sensitive = false;
 
         try {
             var bus = yield Bus.get (SESSION);
@@ -342,7 +348,7 @@ public class Sharing.Widgets.RemoteDesktopPage : Switchboard.SettingsPage {
             warning ("Unable to read the certificate: %s", e.message);
         }
 
-        fingerprint_label.label = fingerprint ?? _("Made when Remote Desktop is first turned on.");
+        fingerprint_label.label = fingerprint ?? _("Made when this is first turned on.");
     }
 
     private void update_address () {

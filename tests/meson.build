@@ -42,7 +42,7 @@ pages_test = executable(
     src / 'Backend' / 'SharingDBusInterface.vala',
     src / 'Widgets' / 'DLNAPage.vala',
     src / 'Widgets' / 'BluetoothPage.vala',
-    src / 'Widgets' / 'RemoteDesktopPage.vala',
+    src / 'Widgets' / 'RemoteDesktopSection.vala',
     src / 'Widgets' / 'RemoteControlPage.vala',
     src / 'Widgets' / 'VirtualCameraNotice.vala',
     config_file,
